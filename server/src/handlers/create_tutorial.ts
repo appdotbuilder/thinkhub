@@ -1,11 +1,13 @@
 
+import { db } from '../db';
+import { tutorialsTable } from '../db/schema';
 import { type CreateTutorialInput, type Tutorial } from '../schema';
 
-export async function createTutorial(input: CreateTutorialInput): Promise<Tutorial> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating a new tutorial and persisting it in database.
-    return Promise.resolve({
-        id: 1,
+export const createTutorial = async (input: CreateTutorialInput): Promise<Tutorial> => {
+  try {
+    // Insert tutorial record
+    const result = await db.insert(tutorialsTable)
+      .values({
         title: input.title,
         slug: input.slug,
         description: input.description,
@@ -14,10 +16,15 @@ export async function createTutorial(input: CreateTutorialInput): Promise<Tutori
         difficulty: input.difficulty,
         estimated_time: input.estimated_time,
         thumbnail_url: input.thumbnail_url || null,
-        is_pro: input.is_pro || false,
-        likes_count: 0,
-        views_count: 0,
-        created_at: new Date(),
-        updated_at: new Date()
-    });
-}
+        is_pro: input.is_pro || false
+      })
+      .returning()
+      .execute();
+
+    const tutorial = result[0];
+    return tutorial;
+  } catch (error) {
+    console.error('Tutorial creation failed:', error);
+    throw error;
+  }
+};

@@ -1,23 +1,35 @@
 
+import { db } from '../db';
+import { projectsTable } from '../db/schema';
 import { type CreateProjectInput, type Project } from '../schema';
 
-export async function createProject(input: CreateProjectInput): Promise<Project> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating a new project and persisting it in database.
-    return Promise.resolve({
-        id: 1,
+export const createProject = async (input: CreateProjectInput): Promise<Project> => {
+  try {
+    // Insert project record
+    const result = await db.insert(projectsTable)
+      .values({
         title: input.title,
         slug: input.slug,
         description: input.description,
-        tech_stack: input.tech_stack,
+        tech_stack: input.tech_stack, // JSONB column - no conversion needed
         difficulty: input.difficulty,
         preview_image_url: input.preview_image_url || null,
         demo_url: input.demo_url || null,
         github_url: input.github_url || null,
         guide_pdf_url: input.guide_pdf_url || null,
-        is_pro: input.is_pro || false,
-        download_count: 0,
-        created_at: new Date(),
-        updated_at: new Date()
-    });
-}
+        is_pro: input.is_pro || false
+      })
+      .returning()
+      .execute();
+
+    // Return the created project
+    const project = result[0];
+    return {
+      ...project,
+      tech_stack: project.tech_stack as string[] // Type assertion for JSONB array
+    };
+  } catch (error) {
+    console.error('Project creation failed:', error);
+    throw error;
+  }
+};

@@ -1,26 +1,50 @@
 
+import { db } from '../db';
+import { projectsTable } from '../db/schema';
 import { type Project, type SearchInput } from '../schema';
+import { and, eq, ilike, desc, SQL } from 'drizzle-orm';
 
-export async function getProjects(input?: SearchInput): Promise<Project[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching projects from database with optional
-    // search, filtering, and pagination capabilities.
-    return Promise.resolve([
-        {
-            id: 1,
-            title: 'E-commerce Dashboard',
-            slug: 'ecommerce-dashboard',
-            description: 'Full-stack e-commerce admin dashboard',
-            tech_stack: ['React', 'Node.js', 'PostgreSQL'],
-            difficulty: 'intermediate' as const,
-            preview_image_url: null,
-            demo_url: 'https://example.com/demo',
-            github_url: 'https://github.com/example/project',
-            guide_pdf_url: null,
-            is_pro: false,
-            download_count: 45,
-            created_at: new Date(),
-            updated_at: new Date()
-        }
-    ]);
-}
+export const getProjects = async (input?: SearchInput): Promise<Project[]> => {
+  try {
+    // Build conditions array for filtering
+    const conditions: SQL<unknown>[] = [];
+
+    if (input?.query) {
+      conditions.push(ilike(projectsTable.title, `%${input.query}%`));
+    }
+
+    if (input?.difficulty) {
+      conditions.push(eq(projectsTable.difficulty, input.difficulty));
+    }
+
+    if (input?.is_pro !== undefined) {
+      conditions.push(eq(projectsTable.is_pro, input.is_pro));
+    }
+
+    // Calculate pagination
+    const limit = input?.limit || 10;
+    const page = input?.page || 1;
+    const offset = (page - 1) * limit;
+
+    // Build and execute query in one statement
+    const results = await db.select()
+      .from(projectsTable)
+      .where(conditions.length > 0 
+        ? (conditions.length === 1 ? conditions[0] : and(...conditions))
+        : undefined
+      )
+      .orderBy(desc(projectsTable.created_at))
+      .limit(limit)
+      .offset(offset)
+      .execute();
+
+    // Convert tech_stack from JSON to array and ensure all fields are properly typed
+    return results.map(project => ({
+      ...project,
+      tech_stack: Array.isArray(project.tech_stack) ? project.tech_stack : []
+    }));
+  } catch (error) {
+    console.error('Get projects failed:', error);
+    throw error;
+  }
+};

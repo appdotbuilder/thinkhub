@@ -1,21 +1,20 @@
 
+import { db } from '../db';
+import { challengesTable } from '../db/schema';
 import { type Challenge } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function getChallenges(): Promise<Challenge[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching active challenges from database.
-    return Promise.resolve([
-        {
-            id: 1,
-            title: 'Weekly React Challenge',
-            description: 'Build a todo app with React hooks',
-            type: 'project' as const,
-            points: 100,
-            start_date: new Date(),
-            end_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
-            is_active: true,
-            created_at: new Date(),
-            updated_at: new Date()
-        }
-    ]);
-}
+export const getChallenges = async (): Promise<Challenge[]> => {
+  try {
+    // Fetch active challenges from database
+    const results = await db.select()
+      .from(challengesTable)
+      .where(eq(challengesTable.is_active, true))
+      .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Failed to fetch challenges:', error);
+    throw error;
+  }
+};
